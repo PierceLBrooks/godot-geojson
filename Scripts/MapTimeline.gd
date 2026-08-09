@@ -1,10 +1,14 @@
 extends MarginContainer
 
+@export var offset = Vector2()
+@export var speed = 25
+@export var zoom = 2
 var data_file_paths = []
 var data_file_path = 0
 var left = false
 var right = false
 var wheel = false
+var gesture = false
 @export var coord_scale = 100000000
 @export var child: ColorRect = null
 @export var label: RichTextLabel = null
@@ -94,17 +98,79 @@ func _input(event):
 							data_file_path = 0
 				else:
 					right = false
+			KEY_UP:
+				if event.pressed:
+					gesture = false
+					if not wheel:
+						wheel = true
+						input = true
+						coord_scale *= zoom
+				elif not gesture:
+					wheel = false
+			KEY_DOWN:
+				if event.pressed:
+					gesture = false
+					if not wheel:
+						wheel = true
+						if coord_scale > zoom:
+							input = true
+							coord_scale /= zoom
+				elif not gesture:
+					wheel = false
+			KEY_W:
+				offset[1] -= speed
+				if child != null:
+					child.position = offset
+			KEY_S:
+				offset[1] += speed
+				if child != null:
+					child.position = offset
+			KEY_A:
+				offset[0] -= speed
+				if child != null:
+					child.position = offset
+			KEY_D:
+				offset[0] += speed
+				if child != null:
+					child.position = offset
 	elif event is InputEventMouseButton:
 		if not wheel:
 			if event.button_index == MouseButton.MOUSE_BUTTON_WHEEL_UP:
-				coord_scale *= 10
+				gesture = false
+				coord_scale *= zoom
 				wheel = true
 				input = true
 			elif event.button_index == MouseButton.MOUSE_BUTTON_WHEEL_DOWN:
-				if (coord_scale > 10):
-					coord_scale /= 10
-					wheel = true
+				gesture = false
+				wheel = true
+				if (coord_scale > zoom):
 					input = true
+					coord_scale /= zoom
+			elif not gesture:
+				wheel = false
+	#"""
+	else:
+		left = false
+		right = false
+		wheel = false
+	"""
+	elif event is InputEventPanGesture:
+		if not wheel:
+			#print(str(event.delta))
+			if event.delta[1] > 0.0:
+				gesture = true
+				wheel = true
+				input = true
+				coord_scale *= zoom
+			elif event.delta[1] < 0.0:
+				gesture = true
+				wheel = true
+				if (coord_scale > zoom):
+					input = true
+					coord_scale /= zoom
+			elif gesture:
+				wheel = false
+	"""
 	if input:
 		if child != null:
 			remove_child(child)
@@ -116,11 +182,9 @@ func _input(event):
 		child.label = label
 		child.color = Color("#8800ff")
 		add_child(child)
+		offset = Vector2()
 		if label != null:
 			label.text = data_file_paths[data_file_path][1]
 			remove_child(label)
 			add_child(label)
 		print(data_file_paths[data_file_path][1])
-
-func _process(delta):
-	pass

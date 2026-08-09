@@ -22,7 +22,7 @@ func _input(event):
 		label.text = ""
 		for key in bounding_data:
 			for data in bounding_data[key]:
-				if Geometry2D.is_point_in_polygon(event.position, data):
+				if Geometry2D.is_point_in_polygon(event.position-position, data):
 					label.text = key
 					return
 

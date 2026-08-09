@@ -1,11 +1,11 @@
-[gd_scene load_steps=3 format=3 uid="uid://d3oyr0tfpfdnq"]
+[gd_scene format=3 uid="uid://d3oyr0tfpfdnq"]
 
-[ext_resource type="Script" path="res://Scripts/MapTimeline.gd" id="1_5q14l"]
-[ext_resource type="Script" path="res://Scripts/MapGenerator.gd" id="1_q7tvj"]
+[ext_resource type="Script" uid="uid://2708oluvc76n" path="res://Scripts/MapTimeline.gd" id="1_5q14l"]
+[ext_resource type="Script" uid="uid://s41o1dgj28in" path="res://Scripts/MapGenerator.gd" id="1_q7tvj"]
 
-[node name="main" type="Node"]
+[node name="main" type="Node" unique_id=1083918465]
 
-[node name="MarginContainer" type="MarginContainer" parent="." node_paths=PackedStringArray("child", "label")]
+[node name="MarginContainer" type="MarginContainer" parent="." unique_id=973904561 node_paths=PackedStringArray("child", "label")]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -16,16 +16,16 @@ coord_scale = 1000
 child = NodePath("ColorRect")
 label = NodePath("RichTextLabel")
 
-[node name="ColorRect" type="ColorRect" parent="MarginContainer"]
+[node name="ColorRect" type="ColorRect" parent="MarginContainer" unique_id=1541663148]
 layout_mode = 2
 color = Color(0.533333, 0, 1, 1)
 script = ExtResource("1_q7tvj")
 coord_scale = 1000
 data_file_path = "res://Data/world_bc123000.geojson"
 
-[node name="RichTextLabel" type="RichTextLabel" parent="MarginContainer"]
+[node name="RichTextLabel" type="RichTextLabel" parent="MarginContainer" unique_id=33329173]
 layout_mode = 2
 text = "123000 BC"
 
-[node name="Camera2D" type="Camera2D" parent="."]
+[node name="Camera2D" type="Camera2D" parent="." unique_id=1101768641]
 position = Vector2(576, 324)
