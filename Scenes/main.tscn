@@ -1,20 +1,31 @@
-[gd_scene load_steps=2 format=3 uid="uid://d3oyr0tfpfdnq"]
+[gd_scene load_steps=3 format=3 uid="uid://d3oyr0tfpfdnq"]
 
+[ext_resource type="Script" path="res://Scripts/MapTimeline.gd" id="1_5q14l"]
 [ext_resource type="Script" path="res://Scripts/MapGenerator.gd" id="1_q7tvj"]
 
 [node name="main" type="Node"]
 
-[node name="MarginContainer" type="MarginContainer" parent="."]
+[node name="MarginContainer" type="MarginContainer" parent="." node_paths=PackedStringArray("child", "label")]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+script = ExtResource("1_5q14l")
+coord_scale = 1000
+child = NodePath("ColorRect")
+label = NodePath("RichTextLabel")
 
 [node name="ColorRect" type="ColorRect" parent="MarginContainer"]
 layout_mode = 2
-color = Color(0.454902, 0.427451, 1, 1)
+color = Color(0.533333, 0, 1, 1)
 script = ExtResource("1_q7tvj")
+coord_scale = 1000
+data_file_path = "res://Data/world_bc123000.geojson"
+
+[node name="RichTextLabel" type="RichTextLabel" parent="MarginContainer"]
+layout_mode = 2
+text = "123000 BC"
 
 [node name="Camera2D" type="Camera2D" parent="."]
 position = Vector2(576, 324)

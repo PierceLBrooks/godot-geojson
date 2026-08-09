@@ -1,13 +1,15 @@
 extends ColorRect
 
 var item_data = {}
-var coord_scale = 100000000
+var bounding_data = {}
+@export var coord_scale = 100000000
 var min_lat = INF
 var max_lat = -INF
 var min_long = INF
 var max_long = -INF
-
-var data_file_path: String = "res://Data/sangenjaya.geojson"
+@export var limit = INF
+@export var data_file_path: String = "res://Data/sangenjaya.geojson"
+@export var label: RichTextLabel = null
 
 func _ready():
 	item_data = load_json_file(data_file_path)
@@ -15,29 +17,95 @@ func _ready():
 		extract_min_max_coords(item_data)
 		get_parent().set_size(project(min_lat, max_long) - project(max_lat, min_long))
 
+func _input(event):
+	if label != null and event is InputEventMouseMotion:
+		label.text = ""
+		for key in bounding_data:
+			for data in bounding_data[key]:
+				if Geometry2D.is_point_in_polygon(event.position, data):
+					label.text = key
+					return
+
 func _draw():
+	bounding_data = {}
 	print(get_parent_area_size())
 	if item_data:
+		var draws = 0
+		var primitives = 0
 		for feature in item_data.features:
-			# Draw roads
+			# Draw lines
 			if feature.geometry.type == "LineString":
-				var road = Line2D.new()
+				var line = Line2D.new()
 				for coord in feature.geometry.coordinates:
 					# TODO: Normalizng pixel coord like this depends on hemisphere.
 					var p = project(coord[1], coord[0]) - project(max_lat, min_long)
-					road.add_point(p)
-				draw_polyline(road.get_points(), Color(0,1,0), 1.0, false)
-			# Draw buildings
+					line.add_point(p)
+				draw_polyline(line.get_points(), Color(0,1,0), 1.0, false)
+				draws += 1
+				primitives += 1
+				if (primitives >= limit):
+					break
+				continue
+			# Draw polygons
 			if feature.geometry.type == "Polygon":
-				for building in feature.geometry.coordinates:
+				var name = feature.properties.NAME
+				var names = []
+				for poly in feature.geometry.coordinates:
 					var points = PackedVector2Array()
-					for coord in building:
+					for coord in poly:
 						# TODO: Normalizng pixel coord like this depends on hemisphere.
 						var p = project(coord[1], coord[0]) - project(max_lat, min_long)
 						points.append(p)
-					draw_polygon(points, PackedColorArray([Color(255,0,255)]))
+					if len(points) > 0:
+						draw_polygon(points, PackedColorArray([Color(255,0,255)]))
+						names.append(points)
+					draws += 1
+					primitives += 1
+					if (primitives >= limit):
+						break
+				if name != null and len(names) > 0:
+					bounding_data[name] = names
+				if (primitives >= limit):
+					break
+				continue
+			# Draw compound polygons
+			if feature.geometry.type == "MultiPolygon":
+				var name = feature.properties.NAME
+				var names = []
+				for multi in feature.geometry.coordinates:
+					var lines = []
+					for poly in multi:
+						var line = Line2D.new()
+						var points = PackedVector2Array()
+						for coord in poly:
+							# TODO: Normalizng pixel coord like this depends on hemisphere.
+							var p = project(coord[1], coord[0]) - project(max_lat, min_long)
+							points.append(p)
+							line.add_point(p)
+						lines.append(line)
+						if len(points) > 0:
+							draw_polygon(points, PackedColorArray([Color(255,0,255)]))
+							names.append(points)
+						draws += 1
+						primitives += 1
+						if (primitives >= limit):
+							break
+					for line in lines:
+						#print(str(len(line.get_points())))
+						draw_polyline(line.get_points(), Color(0,1,0), 1.0, false)
+						draws += 1
+					if (primitives >= limit):
+						break
+				if name != null and len(names) > 0:
+					bounding_data[name] = names
+				if (primitives >= limit):
+					break
+				continue
+		print(str(draws))
+		print(str(primitives))
 
 func extract_min_max_coords(geojson_data):
+	var features = 0
 	for feature in geojson_data.features:
 		if feature.geometry.type == "LineString":
 			for coord in feature.geometry.coordinates:
@@ -51,10 +119,53 @@ func extract_min_max_coords(geojson_data):
 					min_long = lon
 				if lon > max_long:
 					max_long = lon
+			features += 1
+			if (features >= limit):
+				break
+		elif feature.geometry.type == "Polygon":
+			for poly in feature.geometry.coordinates:
+				for coord in poly:
+					var lat = coord[1]
+					var lon = coord[0]
+					if lat < min_lat:
+						min_lat = lat
+					if lat > max_lat:
+						max_lat = lat
+					if lon < min_long:
+						min_long = lon
+					if lon > max_long:
+						max_long = lon
+				features += 1
+				if (features >= limit):
+					break
+		elif feature.geometry.type == "MultiPolygon":
+			for multi in feature.geometry.coordinates:
+				for poly in multi:
+					for coord in poly:
+						var lat = coord[1]
+						var lon = coord[0]
+						if lat < min_lat:
+							min_lat = lat
+						if lat > max_lat:
+							max_lat = lat
+						if lon < min_long:
+							min_long = lon
+						if lon > max_long:
+							max_long = lon
+					features += 1
+					if (features >= limit):
+						break
+				if (features >= limit):
+					break
+			if (features >= limit):
+				break
+		else:
+			print(str(feature.geometry.type))
 	print("Min Latitude: ", min_lat)
 	print("Max Latitude: ", max_lat)
 	print("Min Longitude: ", min_long)
 	print("Max Longitude: ", max_long)
+	print("Features: ", features)
 
 func load_json_file(file_path: String):
 	if FileAccess.file_exists(file_path):
